@@ -1,12 +1,21 @@
-// CURRENT AUDIT for Android (v0.16.0): companion of the office server (Intermediate / Final editions).
+// CURRENT AUDIT for Android: companion of the office server (Intermediate / Final editions, edition 4) and,
+// built with --dart-define=CA_VIEWER=true, CURRENT AUDIT Viewer: read-only backup viewer (edition 5, v0.19.0).
+import 'package:cryptography_flutter/cryptography_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
+import 'viewer.dart';
 
-void main() => runApp(const CurrentAuditApp());
+const viewerOnly = bool.fromEnvironment('CA_VIEWER');
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  FlutterCryptography.enable();          // native PBKDF2 / AES-GCM (fast password check on the phone)
+  runApp(const CurrentAuditApp());
+}
 
 const brand = Color(0xFF0B5D3B);
 
@@ -14,10 +23,10 @@ class CurrentAuditApp extends StatelessWidget {
   const CurrentAuditApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'CURRENT AUDIT',
+        title: viewerOnly ? 'CURRENT AUDIT Viewer' : 'CURRENT AUDIT',
         theme: ThemeData(colorSchemeSeed: brand, useMaterial3: true),
         darkTheme: ThemeData(colorSchemeSeed: brand, brightness: Brightness.dark, useMaterial3: true),
-        home: const Start(),
+        home: viewerOnly ? const ViewerStart() : const Start(),
       );
 }
 
@@ -375,7 +384,7 @@ class _LoaderState extends State<Loader> {
 
 class DashboardTab extends StatelessWidget {
   const DashboardTab({super.key, required this.api, required this.uid});
-  final Api api;
+  final Source api;
   final String uid;
   @override
   Widget build(BuildContext context) => Loader(
@@ -411,7 +420,7 @@ class DashboardTab extends StatelessWidget {
 
 class LedgersTab extends StatefulWidget {
   const LedgersTab({super.key, required this.api, required this.uid});
-  final Api api;
+  final Source api;
   final String uid;
   @override
   State<LedgersTab> createState() => _LedgersTabState();
@@ -450,7 +459,7 @@ class _LedgersTabState extends State<LedgersTab> {
 
 class ReportsTab extends StatelessWidget {
   const ReportsTab({super.key, required this.api, required this.uid});
-  final Api api;
+  final Source api;
   final String uid;
   static const reports = [
     ('trial_balance', 'Trial Balance', Icons.balance),
@@ -476,7 +485,7 @@ class ReportsTab extends StatelessWidget {
 class ReportPage extends StatefulWidget {
   const ReportPage(
       {super.key, required this.api, required this.uid, required this.name, required this.title, this.extra = const {}});
-  final Api api;
+  final Source api;
   final String uid;
   final String name;
   final String title;
@@ -509,6 +518,7 @@ class _ReportPageState extends State<ReportPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(widget.title), actions: [
+          if (!widget.api.isSnapshot)
           TextButton.icon(
             icon: const Icon(Icons.date_range),
             label: Text('${DateFormat('dd-MM-yy').format(_range.start)} – ${DateFormat('dd-MM-yy').format(_range.end)}'),

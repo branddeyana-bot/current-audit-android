@@ -75,8 +75,16 @@ class Pairing {
       Pairing(j['name'] as String, List<String>.from(j['urls'] as List), j['key'] as String);
 }
 
+/// Where the screens get their data: the office server (Api) or a backup opened on the phone (ViewerSource).
+abstract class Source {
+  Future<Map<String, dynamic>> call(String action, [Map<String, dynamic> args = const {}]);
+
+  /// true = a read-only backup: no dates to choose, no entries.
+  bool get isSnapshot => false;
+}
+
 /// One office server. Tries each address (LAN first, then the internet address) and remembers the one that works.
-class Api {
+class Api extends Source {
   Api(this.pairing);
   final Pairing pairing;
   List<int>? _key;
@@ -84,6 +92,7 @@ class Api {
   String? working;
   Map<String, dynamic>? user;
 
+  @override
   Future<Map<String, dynamic>> call(String action, [Map<String, dynamic> args = const {}]) async {
     _key ??= await mobileKey(pairing.key);
     final body = await seal(_key!, {'action': action, 'token': token, ...args});

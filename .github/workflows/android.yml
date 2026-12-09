@@ -31,12 +31,21 @@ jobs:
         run: flutter build apk --release
       - name: Rename
         run: cp build/app/outputs/flutter-apk/app-release.apk CurrentAudit-Android-${{ github.ref_name }}.apk
+      - name: Build Viewer APK (edition 5, read-only backup viewer)
+        run: |
+          bash tool/viewer_android.sh
+          flutter build apk --release --dart-define=CA_VIEWER=true
+          cp build/app/outputs/flutter-apk/app-release.apk CurrentAudit-Viewer-${{ github.ref_name }}.apk
       - uses: actions/upload-artifact@v4
         with:
           name: CurrentAudit-Android
-          path: CurrentAudit-Android-*.apk
+          path: |
+            CurrentAudit-Android-*.apk
+            CurrentAudit-Viewer-*.apk
       - name: Release (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: CurrentAudit-Android-*.apk
+          files: |
+            CurrentAudit-Android-*.apk
+            CurrentAudit-Viewer-*.apk
